@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "推特侧边栏检查器",
+  "version": "1.8",
+  "permissions": ["sidePanel", "activeTab", "scripting"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "点击打开侧边栏"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*/following", "https://twitter.com/*/following"],
+      "js": ["content.js"]
+    }
+  ]
+}
