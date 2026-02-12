@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "推特侧边栏检查器",
-  "version": "1.8",
-  "permissions": ["sidePanel", "activeTab", "scripting"],
+  "name": "推特深度检查器 (安全全量版)",
+  "version": "2.2",
+  "permissions": ["sidePanel", "activeTab", "scripting", "tabs"],
   "background": {
     "service_worker": "background.js"
   },
@@ -10,12 +10,16 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "点击打开侧边栏"
+    "default_title": "点击开启侧边栏"
   },
   "content_scripts": [
     {
       "matches": ["https://x.com/*/following", "https://twitter.com/*/following"],
       "js": ["content.js"]
     }
+  ],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://twitter.com/*"
   ]
 }

@@ -3,30 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <style>
-    body { padding: 15px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f7f9f9; }
-    h3 { font-size: 18px; margin-bottom: 10px; }
-    .controls { display: flex; gap: 5px; margin-bottom: 15px; }
-    button { flex: 1; padding: 10px; border-radius: 20px; border: none; font-weight: bold; cursor: pointer; }
+    body { padding: 15px; font-family: -apple-system, sans-serif; background: #f7f9f9; color: #0f1419; margin: 0; }
+    h3 { font-size: 16px; margin: 0 0 10px 0; color: #1d9bf0; }
+    #status { font-size: 12px; color: #536471; margin-bottom: 5px; }
+    #timer { font-size: 13px; color: #e0245e; font-weight: bold; margin-bottom: 10px; min-height: 18px; }
+    .counter-box { font-size: 14px; margin-bottom: 10px; border-bottom: 1px solid #eff3f4; padding-bottom: 5px; }
+    #count { color: #1d9bf0; font-weight: bold; }
+    .controls { display: flex; gap: 8px; margin-bottom: 15px; }
+    button { flex: 1; padding: 10px; border-radius: 20px; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
     #startBtn { background: #1d9bf0; color: white; }
-    #pauseBtn { background: #ffd400; display: none; }
-    #status { font-size: 12px; color: #536471; margin-bottom: 10px; }
-    #list-container { background: white; border: 1px solid #eff3f4; border-radius: 12px; height: 400px; overflow-y: auto; padding: 10px; }
-    .user-item { padding: 8px 0; border-bottom: 1px solid #f7f9f9; font-size: 14px; color: #0f1419; }
-    .user-item:last-child { border-bottom: none; }
-    #exportBtn { width: 100%; background: black; color: white; margin-top: 10px; }
+    #startBtn:disabled { background: #cfd9de; cursor: not-allowed; }
+    #pauseBtn { background: #ffd400; color: #000; display: none; }
+    #list-header { 
+      display: flex; justify-content: space-between; 
+      padding: 10px; background: #eee; border-radius: 10px 10px 0 0; 
+      font-size: 12px; font-weight: bold; 
+    }
+    #list-container { 
+      background: white; border: 1px solid #eff3f4; border-top: none;
+      height: 450px; overflow-y: auto; border-radius: 0 0 10px 10px;
+    }
+    .user-row { 
+      display: flex; justify-content: space-between; align-items: center; 
+      padding: 10px; border-bottom: 1px solid #f7f9f9; font-size: 13px; 
+    }
+    .user-info { display: flex; flex-direction: column; flex: 2; }
+    .user-name { font-weight: bold; color: #000; font-size: 13px; }
+    .user-handle { color: #536471; font-size: 11px; }
+    .user-fans { flex: 1; text-align: right; color: #1d9bf0; font-weight: bold; }
+    #exportBtn { width: 100%; background: black; color: white; margin-top: 10px; display: none; }
   </style>
 </head>
 <body>
-  <h3>推特实时检查</h3>
-  <div id="status">点击开始后，请确保当前页在「正在关注」</div>
+  <h3>推特深度检查 (安全版)</h3>
+  <div class="counter-box">未回关人数: <span id="count">0</span></div>
+  <div id="status">准备就绪</div>
+  <div id="timer"></div>
   <div class="controls">
     <button id="startBtn">开始扫描</button>
     <button id="pauseBtn">暂停</button>
   </div>
-  <div id="list-container">
-    <div style="color: #ccc; text-align: center; margin-top: 20px;">未回关名单将在此实时显示</div>
-  </div>
-  <button id="exportBtn" style="display:none;">导出全量 .txt</button>
+  <div id="list-header"><span>用户信息</span><span>粉丝数</span></div>
+  <div id="list-container"><div id="real-time-list"></div></div>
+  <button id="exportBtn">导出全部数据 (.txt)</button>
   <script src="sidepanel.js"></script>
 </body>
 </html>
