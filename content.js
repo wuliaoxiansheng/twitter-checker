@@ -2,6 +2,7 @@ let namesMap = new Map();
 let isScanning = false;
 let isPaused = false;
 
+// 随机延迟函数
 async function randomWait(min, max) {
   const secs = Math.floor(Math.random() * (max - min + 1) + min);
   for (let i = secs; i > 0; i--) {
@@ -15,15 +16,16 @@ async function scanAndScroll() {
   if (isScanning) return;
   isScanning = true;
   let lastHeight = 0;
+  let stagnantCycles = 0; 
 
   while (isScanning) {
     if (isPaused) { await new Promise(r => setTimeout(r, 500)); continue; }
 
+    // --- 1. 强力抓取当前屏幕及缓冲区内的所有卡片 ---
     const cells = document.querySelectorAll('[data-testid="UserCell"]');
     
     for (let cell of cells) {
       if (isPaused) break;
-
       const allSpans = cell.querySelectorAll('span');
       let isFollower = false;
       let handle = null;
@@ -32,38 +34,45 @@ async function scanAndScroll() {
 
       allSpans.forEach((s, idx) => {
         const t = s.innerText.trim();
-        if (["关注了你", "已关注你", "Follows you", "回关了你"].includes(t)) isFollower = true;
+        // 兼容更多回关标志
+        if (["关注了你", "已关注你", "Follows you", "回关了你", "フォローされています"].includes(t)) isFollower = true;
+        
         if (!handle && t.startsWith('@') && t.length > 1) {
           handle = t;
           handleEl = s;
-          // 向上找名字
           for (let i = idx - 1; i >= 0; i--) {
             const pName = allSpans[i].innerText.trim();
-            if (pName && !pName.startsWith('@')) { displayName = pName; break; }
+            if (pName && !pName.startsWith('@') && pName.length > 0) { 
+              displayName = pName; 
+              break; 
+            }
           }
         }
       });
 
+      // 只有全新的、没回关的才处理
       if (handle && !isFollower && !namesMap.has(handle)) {
-        namesMap.set(handle, { handle: handle, name: displayName, followers: "抓取中..." });
+        namesMap.set(handle, { handle: handle, name: displayName, followers: "读取中..." });
         
         try {
+          // 清理可能遮挡的旧浮层
           const oldCard = document.querySelector('[data-testid="HoverCard"]');
           if (oldCard) oldCard.remove();
 
+          // 模拟悬停
           handleEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
           
           let foundFans = false;
-          // 循环探测 4 秒 (8次检查)
-          for (let attempt = 0; attempt < 8; attempt++) {
+          // 循环探测 5 秒 (10次 x 500ms)
+          for (let attempt = 0; attempt < 10; attempt++) {
             await new Promise(r => setTimeout(r, 500));
             const hoverCard = document.querySelector('[data-testid="HoverCard"]');
             if (hoverCard) {
-              const potentialElements = hoverCard.querySelectorAll('a, div, span');
-              for (let el of potentialElements) {
+              const elements = hoverCard.querySelectorAll('a, div, span');
+              for (let el of elements) {
                 const txt = el.innerText;
-                if (txt.includes("关注者") || txt.includes("Followers")) {
-                  const count = txt.replace(/关注者|Followers/g, "").trim();
+                if (txt.includes("关注者") || txt.includes("Followers") || txt.includes("关注者")) {
+                  const count = txt.replace(/关注者|Followers|关注者/g, "").trim();
                   if (count && /\d/.test(count)) {
                     namesMap.get(handle).followers = count;
                     foundFans = true;
@@ -78,30 +87,50 @@ async function scanAndScroll() {
           if (!foundFans) namesMap.get(handle).followers = "未识别";
           handleEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
 
-          // 实时同步数据到侧边栏
+          // 实时更新全量名单到侧边栏
           chrome.runtime.sendMessage({ 
             type: "UPDATE", 
             allNames: Array.from(namesMap.values()), 
             finished: false 
           });
 
-          // 每个用户抓取后的随机 10-20 秒延迟 (极重要：防封禁)
+          // 核心安全延迟：每人抓完延迟 10-20s
           await randomWait(10, 20);
 
         } catch (e) {
-          namesMap.get(handle).followers = "失败";
+          console.error("单个抓取失败:", e);
         }
       }
     }
 
-    window.scrollBy(0, 600);
-    await new Promise(r => setTimeout(r, 3000));
+    // --- 2. 强力滚动逻辑 ---
+    const currentHeight = document.documentElement.scrollHeight;
     
-    let newHeight = document.documentElement.scrollHeight;
-    if (newHeight === lastHeight) break; // 到达底部
-    lastHeight = newHeight;
+    if (currentHeight <= lastHeight) {
+      stagnantCycles++;
+      // 如果高度不变，先往上弹一下，再猛冲到底
+      window.scrollBy(0, -300);
+      await new Promise(r => setTimeout(r, 300));
+      window.scrollTo(0, document.documentElement.scrollHeight + 1000); 
+      
+      if (stagnantCycles > 10) { 
+        console.log("检测到已到达真实底部或加载受限");
+        break; 
+      }
+    } else {
+      stagnantCycles = 0;
+      lastHeight = currentHeight;
+      // 大跨度滚动：向下滚 2500 像素
+      window.scrollBy(0, 2500);
+    }
+
+    // 关键：给推特加载新内容留出更长的喘息时间
+    await new Promise(r => setTimeout(r, 5000));
     if (!isScanning) break;
   }
+
+  isScanning = false;
+  chrome.runtime.sendMessage({ type: "UPDATE", allNames: Array.from(namesMap.values()), finished: true });
 }
 
 chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
